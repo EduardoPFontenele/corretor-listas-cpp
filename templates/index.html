@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block conteudo %}
+<h1>Corrigir uma lista</h1>
+<p class="apoio">Envie os três arquivos. Cada resposta do aluno é compilada e avaliada questão por questão.</p>
+
+{% if sem_chave_api %}
+<p class="aviso">Defina a variável <code>GROQ_API_KEY</code> no terminal e reinicie o <code>app.py</code> para poder corrigir.</p>
+{% endif %}
+
+{% if erro %}
+<p class="aviso aviso-erro" role="alert">{{ erro }}</p>
+{% endif %}
+
+<form action="{{ url_for('corrigir') }}" method="post" enctype="multipart/form-data">
+  <ol class="passos">
+    <li class="passo">
+      <label for="lista">
+        <span class="passo-nome">Lista de exercícios</span>
+        <span class="passo-dica">PDF ou TXT com os enunciados</span>
+      </label>
+      <input id="lista" type="file" name="lista" accept=".pdf,.txt" required>
+    </li>
+    <li class="passo">
+      <label for="gabarito">
+        <span class="passo-nome">Gabarito</span>
+        <span class="passo-dica">Um arquivo .cpp com todas as soluções</span>
+      </label>
+      <input id="gabarito" type="file" name="gabarito" accept=".cpp" required>
+    </li>
+    <li class="passo">
+      <label for="respostas">
+        <span class="passo-nome">Pasta do aluno</span>
+        <span class="passo-dica">Um arquivo por questão: 1.cpp, 2.cpp, ... O nome da pasta vira o nome do aluno.</span>
+      </label>
+      <input id="respostas" type="file" name="respostas" webkitdirectory multiple required>
+    </li>
+  </ol>
+
+  <button class="botao botao-largo" type="submit">Corrigir lista</button>
+  <p class="rodape">A correção leva até um minuto. Mantenha a página aberta.</p>
+</form>
+
+<details class="rubrica">
+  <summary>Como a nota é calculada</summary>
+  <p>Cada questão vale {{ nota_maxima }} pontos:</p>
+  <dl>
+    {% for criterio in criterios %}
+    <div><dt>{{ criterio.nome }}</dt><dd>{{ criterio.maximo }} {{ "ponto" if criterio.maximo == 1 else "pontos" }}</dd></div>
+    {% endfor %}
+  </dl>
+  <p>A nota final é a média das questões, de 0 a 100. Questão sem arquivo vale zero.</p>
+</details>
+{% endblock %}

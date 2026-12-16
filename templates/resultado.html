@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block titulo %}Resultado de {{ resultado.nome }}{% endblock %}
+
+{% block topo_acao %}
+<a class="topo-link" href="{{ url_for('pagina_inicial') }}">Corrigir outro aluno</a>
+{% endblock %}
+
+{% block conteudo %}
+<h1 class="aluno">{{ resultado.nome }}</h1>
+
+<p class="nota" aria-label="Nota {{ resultado.nota_final }} de 100">
+  <svg viewBox="0 0 240 130" aria-hidden="true">
+    <path pathLength="1" d="M58 104 C20 92 14 52 52 30 C96 6 186 10 218 44 C244 72 214 112 146 120 C96 126 40 116 28 84 C20 62 38 40 70 28"/>
+  </svg>
+  <span class="nota-numero">{{ resultado.nota_final }}<small>/100</small></span>
+</p>
+
+<p class="nota-legenda">
+  {{ classificacao|capitalize }}: média de {{ "%.1f"|format(resultado.media)|replace(".", ",") }} de {{ nota_maxima }} por questão.
+</p>
+
+<p class="feedback-geral">{{ resultado.feedback_geral }}</p>
+
+<a class="botao" href="{{ url_for('baixar_relatorio', nome_arquivo=arquivo_relatorio) }}">Baixar relatório</a>
+
+<h2 class="titulo-questoes">Questões</h2>
+
+<ul class="questoes">
+  {% for correcao in resultado.correcoes %}
+  {% set avaliacao = correcao.avaliacao %}
+  {% set compilacao = correcao.compilacao %}
+  <li>
+    <details class="questao">
+      <summary>
+        <span class="questao-numero">{{ correcao.questao.numero }}</span>
+        <span class="questao-titulo">
+          <span class="questao-nome">{{ correcao.questao.titulo }}</span>
+          {% if not correcao.entregue %}
+            <span class="questao-estado">Arquivo não entregue</span>
+          {% elif not compilacao.sucesso %}
+            <span class="questao-estado questao-estado-erro">Não compilou</span>
+          {% endif %}
+        </span>
+        <span class="questao-nota{% if avaliacao.nota == 0 %} questao-nota-zero{% endif %}">{{ avaliacao.nota }}<small>/{{ nota_maxima }}</small></span>
+      </summary>
+
+      <div class="questao-corpo">
+        <dl class="criterios">
+          {% for criterio in criterios %}
+          {% set pontos = avaliacao.pontos[criterio.campo] %}
+          <div class="criterio">
+            <dt>{{ criterio.nome }}</dt>
+            <dd>
+              <span class="barra"><span style="width: {{ 100 * pontos // criterio.maximo }}%"></span></span>
+              <span class="criterio-pontos">{{ pontos }} de {{ criterio.maximo }}</span>
+            </dd>
+          </div>
+          {% endfor %}
+        </dl>
+
+        <p>{{ avaliacao.feedback }}</p>
+
+        {% if compilacao and compilacao.mensagens %}
+        <div>
+          <h3>{{ "Avisos do compilador" if compilacao.sucesso else "Erros de compilação" }}</h3>
+          <pre>{{ compilacao.mensagens }}</pre>
+        </div>
+        {% endif %}
+
+        <details class="enunciado">
+          <summary>Ver enunciado</summary>
+          <p>{{ correcao.questao.enunciado }}</p>
+        </details>
+      </div>
+    </details>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}
